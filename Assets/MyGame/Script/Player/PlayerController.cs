@@ -29,35 +29,46 @@ public class PlayerController : MonoBehaviour
     [SerializeField] float jumpPower;
     int _numberOfJump = 0;
     bool doubleJump;
-    private void Awake()
+    float fixedZ;
+    void Awake()
     {
         characterController = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
         MeeleFight = GetComponent<MeeleFight>();
+        fixedZ = transform.position.z; // 🔒 lưu trục Z ban đầu
     }
 
     void Update()
     {
         if (MeeleFight.InAction)
         {
-            
             animator.SetFloat("moveAmount", 0f);
             return;
         }
-        if(!isGrounded && yVelocity < 0)
+
+        if (!isGrounded && yVelocity < 0)
         {
             doubleJump = false;
         }
+
         HandleGroundCheck();
-        if(!MeeleFight.InAction)
+        if (!MeeleFight.InAction)
         {
             HandleMovement();
             HandleGravityAndJump();
             HandleAnimations();
         }
-       
+
+        // 🔒 KHÓA TRỤC Z
+        LockZAxis();
     }
 
+    void LockZAxis()
+    {
+        Vector3 pos = transform.position;
+        pos.z = fixedZ; // ép về Z cố định
+        transform.position = pos;
+    }
     void HandleGroundCheck()
     {
         wasGrounded = isGrounded;

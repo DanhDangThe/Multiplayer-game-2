@@ -1,15 +1,20 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class WinManager : MonoBehaviour
 {
     public static WinManager Instance;
 
     [SerializeField] private GameObject winPanel;
+    [SerializeField] private TextMeshProUGUI bestTimeText;
+    [SerializeField] private TextMeshProUGUI yourTimeText;
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
+        if (Instance == null)
+            Instance = this;
     }
 
     public void ShowWin(float timeTaken)
@@ -17,24 +22,25 @@ public class WinManager : MonoBehaviour
         winPanel.SetActive(true);
         Time.timeScale = 0f;
 
-        int currentIndex = SceneManager.GetActiveScene().buildIndex;
+        int currentLevel = SceneManager.GetActiveScene().buildIndex;
+        yourTimeText.text = $"Your Time: {timeTaken:F2}s";
 
-        // Load dữ liệu cũ
-        var data = SaveSystem.Load();
+        var data = SaveSystem.LoadData();
+        if (data.levelBestTimes.ContainsKey(currentLevel))
+        {
+            float bestTime = data.levelBestTimes[currentLevel];
+            bestTimeText.text = $"Best Time: {bestTime:F2}s";
 
-        // Bổ sung mảng nếu chưa đủ level
-        while (data.bestTimes.Count <= currentIndex) data.bestTimes.Add(float.MaxValue);
-        while (data.completedLevels.Count <= currentIndex) data.completedLevels.Add(false);
-
-        // Cập nhật best time
-        if (timeTaken < data.bestTimes[currentIndex])
-            data.bestTimes[currentIndex] = timeTaken;
-
-        // Đánh dấu level đã hoàn thành
-        data.completedLevels[currentIndex] = true;
-
-        // Lưu lại
-        SaveSystem.Save(data);
+            // Nếu là kỷ lục mới
+            if (Mathf.Approximately(bestTime, timeTaken))
+            {
+                bestTimeText.text += "  NEW RECORD!";
+            }
+        }
+        else
+        {
+            bestTimeText.text = "Best Time: -";
+        }
     }
 
     public void MainMenu()
@@ -46,7 +52,7 @@ public class WinManager : MonoBehaviour
     public void NextLevel()
     {
         Time.timeScale = 1f;
-        int currentIndex = SceneManager.GetActiveScene().buildIndex;
-        SceneManager.LoadScene(currentIndex + 1);
+        int nextLevel = SceneManager.GetActiveScene().buildIndex + 1;
+        SceneManager.LoadScene(nextLevel);
     }
 }
